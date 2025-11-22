@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Audio to Avatar Video</title>
+    <title>AI News Anchor</title>
     <style>
         * {
             box-sizing: border-box;
@@ -24,7 +24,7 @@
             backdrop-filter: blur(10px);
             border-radius: 20px;
             padding: 40px;
-            max-width: 600px;
+            max-width: 650px;
             width: 100%;
             text-align: center;
         }
@@ -37,42 +37,84 @@
             color: #a0a0a0;
             margin-bottom: 30px;
         }
-        .upload-area {
-            border: 2px dashed #4a4a6a;
-            border-radius: 15px;
-            padding: 40px;
-            margin-bottom: 20px;
-            transition: all 0.3s ease;
-            cursor: pointer;
+        .step {
+            display: none;
         }
-        .upload-area:hover {
+        .step.active {
+            display: block;
+        }
+        .question-label {
+            color: #fff;
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+            text-align: left;
+        }
+        .location-input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #4a4a6a;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+            font-size: 1rem;
+            margin-bottom: 25px;
+        }
+        .location-input:focus {
+            outline: none;
+            border-color: #6c63ff;
+        }
+        .location-input::placeholder {
+            color: #666;
+        }
+        .topics-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+        .topic-btn {
+            padding: 12px 8px;
+            border: 2px solid #4a4a6a;
+            border-radius: 10px;
+            background: transparent;
+            color: #a0a0a0;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.9rem;
+        }
+        .topic-btn:hover {
             border-color: #6c63ff;
             background: rgba(108, 99, 255, 0.1);
         }
-        .upload-area.dragover {
+        .topic-btn.selected {
             border-color: #6c63ff;
-            background: rgba(108, 99, 255, 0.2);
-        }
-        .upload-icon {
-            font-size: 48px;
-            margin-bottom: 15px;
-        }
-        .upload-text {
+            background: rgba(108, 99, 255, 0.3);
             color: #fff;
-            font-size: 1.1rem;
         }
-        .upload-hint {
-            color: #888;
-            font-size: 0.9rem;
-            margin-top: 10px;
+        .voice-select {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+            justify-content: center;
         }
-        #fileInput {
-            display: none;
+        .voice-option {
+            padding: 12px 25px;
+            border: 2px solid #4a4a6a;
+            border-radius: 10px;
+            background: transparent;
+            color: #a0a0a0;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 1rem;
         }
-        .file-name {
-            color: #6c63ff;
-            margin-top: 15px;
-            font-weight: 500;
+        .voice-option:hover {
+            border-color: #6c63ff;
+            background: rgba(108, 99, 255, 0.1);
+        }
+        .voice-option.active {
+            border-color: #6c63ff;
+            background: rgba(108, 99, 255, 0.3);
+            color: #fff;
         }
         .btn {
             background: linear-gradient(135deg, #6c63ff 0%, #4a4af0 100%);
@@ -83,7 +125,7 @@
             font-size: 1rem;
             cursor: pointer;
             transition: transform 0.2s, box-shadow 0.2s;
-            margin-top: 20px;
+            margin-top: 10px;
         }
         .btn:hover {
             transform: translateY(-2px);
@@ -94,8 +136,16 @@
             cursor: not-allowed;
             transform: none;
         }
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            margin-top: 20px;
+        }
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.2);
+            box-shadow: none;
+        }
         .status {
-            margin-top: 30px;
+            margin-top: 20px;
             padding: 20px;
             border-radius: 10px;
             display: none;
@@ -123,127 +173,165 @@
         }
         .video-container {
             margin-top: 30px;
-            display: none;
-        }
-        .video-container.show {
-            display: block;
+            margin-bottom: 20px;
         }
         video {
             width: 100%;
             border-radius: 15px;
             box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
         }
-        .success {
-            background: rgba(76, 175, 80, 0.2);
-        }
-        .processing {
-            background: rgba(108, 99, 255, 0.2);
-        }
-        .error {
-            background: rgba(244, 67, 54, 0.2);
-        }
+        .success { background: rgba(76, 175, 80, 0.2); }
+        .processing { background: rgba(108, 99, 255, 0.2); }
+        .error { background: rgba(244, 67, 54, 0.2); }
     </style>
 </head>
 <body>
     <div class="container">
-        <h1>Audio to Avatar</h1>
-        <p class="subtitle">Transform your audio into a talking avatar video</p>
+        <h1>AI News Anchor</h1>
+        <p class="subtitle">Get personalized news delivered by an AI anchor</p>
 
-        <div class="upload-area" id="uploadArea">
-            <div class="upload-icon">🎵</div>
-            <p class="upload-text">Drop your audio file here</p>
-            <p class="upload-hint">or click to browse (MP3, WAV)</p>
-            <input type="file" id="fileInput" accept="audio/*">
-            <p class="file-name" id="fileName"></p>
+        <!-- Step 1: Questionnaire -->
+        <div class="step active" id="step1">
+            <div class="question-label">Where are you located?</div>
+            <input type="text" class="location-input" id="locationInput" placeholder="e.g., Madison, Wisconsin">
+
+            <div class="question-label">What topics do you care about most? (Select at least one)</div>
+            <div class="topics-grid">
+                <button class="topic-btn" data-topic="World news">World News</button>
+                <button class="topic-btn" data-topic="Politics">Politics</button>
+                <button class="topic-btn" data-topic="Business">Business</button>
+                <button class="topic-btn" data-topic="Tech & Science">Tech & Science</button>
+                <button class="topic-btn" data-topic="Sports">Sports</button>
+                <button class="topic-btn" data-topic="Entertainment">Entertainment</button>
+                <button class="topic-btn" data-topic="Health">Health</button>
+                <button class="topic-btn" data-topic="Environment">Environment</button>
+                <button class="topic-btn" data-topic="Local community">Local Community</button>
+            </div>
+
+            <div class="question-label">What tone would you like your news to have?</div>
+            <div class="voice-select">
+                <button class="voice-option active" data-voice="pro">Professional</button>
+                <button class="voice-option" data-voice="goofy">Goofy</button>
+            </div>
+
+            <button class="btn" id="generateBtn">Generate My News</button>
+
+            <div class="status" id="status1">
+                <p class="status-text" id="statusText1"></p>
+            </div>
         </div>
 
-        <button class="btn" id="generateBtn" disabled>Generate Avatar Video</button>
+        <!-- Step 2: Video Result -->
+        <div class="step" id="step2">
+            <div class="question-label" style="text-align: center;">Your personalized news is ready!</div>
 
-        <div class="status" id="status">
-            <p class="status-text" id="statusText"></p>
-        </div>
+            <div class="video-container">
+                <video id="resultVideo" controls></video>
+            </div>
 
-        <div class="video-container" id="videoContainer">
-            <video id="resultVideo" controls></video>
+            <button class="btn btn-secondary" id="startOverBtn">Start Over</button>
         </div>
     </div>
 
     <script>
-        const uploadArea = document.getElementById('uploadArea');
-        const fileInput = document.getElementById('fileInput');
-        const fileName = document.getElementById('fileName');
+        const locationInput = document.getElementById('locationInput');
+        const topicBtns = document.querySelectorAll('.topic-btn');
+        const voiceOptions = document.querySelectorAll('.voice-option');
         const generateBtn = document.getElementById('generateBtn');
-        const status = document.getElementById('status');
-        const statusText = document.getElementById('statusText');
-        const videoContainer = document.getElementById('videoContainer');
+        const startOverBtn = document.getElementById('startOverBtn');
         const resultVideo = document.getElementById('resultVideo');
 
-        let selectedFile = null;
+        const step1 = document.getElementById('step1');
+        const step2 = document.getElementById('step2');
+        const status1 = document.getElementById('status1');
+        const statusText1 = document.getElementById('statusText1');
 
-        uploadArea.addEventListener('click', () => fileInput.click());
+        let selectedTopics = [];
+        let selectedVoice = 'pro';
 
-        uploadArea.addEventListener('dragover', (e) => {
-            e.preventDefault();
-            uploadArea.classList.add('dragover');
+        // Topic selection
+        topicBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                btn.classList.toggle('selected');
+                const topic = btn.dataset.topic;
+                if (btn.classList.contains('selected')) {
+                    selectedTopics.push(topic);
+                } else {
+                    selectedTopics = selectedTopics.filter(t => t !== topic);
+                }
+            });
         });
 
-        uploadArea.addEventListener('dragleave', () => {
-            uploadArea.classList.remove('dragover');
+        // Voice selection
+        voiceOptions.forEach(option => {
+            option.addEventListener('click', () => {
+                voiceOptions.forEach(o => o.classList.remove('active'));
+                option.classList.add('active');
+                selectedVoice = option.dataset.voice;
+            });
         });
 
-        uploadArea.addEventListener('drop', (e) => {
-            e.preventDefault();
-            uploadArea.classList.remove('dragover');
-            const file = e.dataTransfer.files[0];
-            if (file && file.type.startsWith('audio/')) {
-                handleFile(file);
-            }
-        });
-
-        fileInput.addEventListener('change', (e) => {
-            if (e.target.files[0]) {
-                handleFile(e.target.files[0]);
-            }
-        });
-
-        function handleFile(file) {
-            selectedFile = file;
-            fileName.textContent = file.name;
-            generateBtn.disabled = false;
-        }
-
+        // Generate news
         generateBtn.addEventListener('click', async () => {
-            if (!selectedFile) return;
+            const location = locationInput.value.trim();
+
+            if (!location) {
+                showStatus('error', 'Please enter your location');
+                return;
+            }
+
+            if (selectedTopics.length === 0) {
+                showStatus('error', 'Please select at least one topic');
+                return;
+            }
 
             generateBtn.disabled = true;
-            videoContainer.classList.remove('show');
-            showStatus('processing', '<span class="loader"></span> Uploading audio...');
-
-            const formData = new FormData();
-            formData.append('audio', selectedFile);
+            showStatus('processing', '<span class="loader"></span> Searching for news and writing script...');
 
             try {
-                const uploadResponse = await fetch('/upload', {
+                // Step 1: Generate script
+                const scriptResponse = await fetch('/generate-script', {
                     method: 'POST',
-                    body: formData
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ location, topics: selectedTopics })
                 });
 
-                const uploadData = await uploadResponse.json();
+                const scriptData = await scriptResponse.json();
 
-                if (!uploadResponse.ok) {
-                    throw new Error(uploadData.error || 'Upload failed');
+                if (!scriptResponse.ok) {
+                    throw new Error(scriptData.error || 'Failed to generate script');
+                }
+
+                showStatus('processing', '<span class="loader"></span> Converting to speech...');
+
+                // Step 2: Generate video
+                const videoResponse = await fetch('/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: scriptData.script, voice: selectedVoice })
+                });
+
+                const videoData = await videoResponse.json();
+
+                if (!videoResponse.ok) {
+                    throw new Error(videoData.error || 'Failed to start video generation');
                 }
 
                 showStatus('processing', '<span class="loader"></span> Generating avatar video... This may take a minute.');
-
-                // Poll for completion
-                const clipId = uploadData.clip_id;
-                pollStatus(clipId);
+                pollStatus(videoData.clip_id);
 
             } catch (error) {
                 showStatus('error', 'Error: ' + error.message);
                 generateBtn.disabled = false;
             }
+        });
+
+        // Start over button
+        startOverBtn.addEventListener('click', () => {
+            step2.classList.remove('active');
+            step1.classList.add('active');
+            status1.classList.remove('show');
+            generateBtn.disabled = false;
         });
 
         async function pollStatus(clipId) {
@@ -252,15 +340,15 @@
                 const data = await response.json();
 
                 if (data.status === 'done' && data.result_url) {
-                    showStatus('success', 'Video generated successfully!');
+                    status1.classList.remove('show');
                     resultVideo.src = data.result_url;
-                    videoContainer.classList.add('show');
+                    step1.classList.remove('active');
+                    step2.classList.add('active');
                     generateBtn.disabled = false;
                 } else if (data.status === 'error') {
                     showStatus('error', 'Video generation failed. Please try again.');
                     generateBtn.disabled = false;
                 } else {
-                    // Still processing, poll again
                     setTimeout(() => pollStatus(clipId), 3000);
                 }
             } catch (error) {
@@ -270,8 +358,8 @@
         }
 
         function showStatus(type, message) {
-            status.className = 'status show ' + type;
-            statusText.innerHTML = message;
+            status1.className = 'status show ' + type;
+            statusText1.innerHTML = message;
         }
     </script>
 </body>
