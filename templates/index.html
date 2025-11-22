@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audio to Avatar Video</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+            text-align: center;
+        }
+        h1 {
+            color: #fff;
+            margin-bottom: 10px;
+            font-size: 2rem;
+        }
+        .subtitle {
+            color: #a0a0a0;
+            margin-bottom: 30px;
+        }
+        .upload-area {
+            border: 2px dashed #4a4a6a;
+            border-radius: 15px;
+            padding: 40px;
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .upload-area:hover {
+            border-color: #6c63ff;
+            background: rgba(108, 99, 255, 0.1);
+        }
+        .upload-area.dragover {
+            border-color: #6c63ff;
+            background: rgba(108, 99, 255, 0.2);
+        }
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+        .upload-text {
+            color: #fff;
+            font-size: 1.1rem;
+        }
+        .upload-hint {
+            color: #888;
+            font-size: 0.9rem;
+            margin-top: 10px;
+        }
+        #fileInput {
+            display: none;
+        }
+        .file-name {
+            color: #6c63ff;
+            margin-top: 15px;
+            font-weight: 500;
+        }
+        .btn {
+            background: linear-gradient(135deg, #6c63ff 0%, #4a4af0 100%);
+            color: #fff;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 10px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 20px;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(108, 99, 255, 0.3);
+        }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .status {
+            margin-top: 30px;
+            padding: 20px;
+            border-radius: 10px;
+            display: none;
+        }
+        .status.show {
+            display: block;
+        }
+        .status-text {
+            color: #fff;
+            font-size: 1rem;
+        }
+        .loader {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #4a4a6a;
+            border-top-color: #6c63ff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+            vertical-align: middle;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .video-container {
+            margin-top: 30px;
+            display: none;
+        }
+        .video-container.show {
+            display: block;
+        }
+        video {
+            width: 100%;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+        .success {
+            background: rgba(76, 175, 80, 0.2);
+        }
+        .processing {
+            background: rgba(108, 99, 255, 0.2);
+        }
+        .error {
+            background: rgba(244, 67, 54, 0.2);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Audio to Avatar</h1>
+        <p class="subtitle">Transform your audio into a talking avatar video</p>
+
+        <div class="upload-area" id="uploadArea">
+            <div class="upload-icon">🎵</div>
+            <p class="upload-text">Drop your audio file here</p>
+            <p class="upload-hint">or click to browse (MP3, WAV)</p>
+            <input type="file" id="fileInput" accept="audio/*">
+            <p class="file-name" id="fileName"></p>
+        </div>
+
+        <button class="btn" id="generateBtn" disabled>Generate Avatar Video</button>
+
+        <div class="status" id="status">
+            <p class="status-text" id="statusText"></p>
+        </div>
+
+        <div class="video-container" id="videoContainer">
+            <video id="resultVideo" controls></video>
+        </div>
+    </div>
+
+    <script>
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const fileName = document.getElementById('fileName');
+        const generateBtn = document.getElementById('generateBtn');
+        const status = document.getElementById('status');
+        const statusText = document.getElementById('statusText');
+        const videoContainer = document.getElementById('videoContainer');
+        const resultVideo = document.getElementById('resultVideo');
+
+        let selectedFile = null;
+
+        uploadArea.addEventListener('click', () => fileInput.click());
+
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('audio/')) {
+                handleFile(file);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files[0]) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        function handleFile(file) {
+            selectedFile = file;
+            fileName.textContent = file.name;
+            generateBtn.disabled = false;
+        }
+
+        generateBtn.addEventListener('click', async () => {
+            if (!selectedFile) return;
+
+            generateBtn.disabled = true;
+            videoContainer.classList.remove('show');
+            showStatus('processing', '<span class="loader"></span> Uploading audio...');
+
+            const formData = new FormData();
+            formData.append('audio', selectedFile);
+
+            try {
+                const uploadResponse = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const uploadData = await uploadResponse.json();
+
+                if (!uploadResponse.ok) {
+                    throw new Error(uploadData.error || 'Upload failed');
+                }
+
+                showStatus('processing', '<span class="loader"></span> Generating avatar video... This may take a minute.');
+
+                // Poll for completion
+                const clipId = uploadData.clip_id;
+                pollStatus(clipId);
+
+            } catch (error) {
+                showStatus('error', 'Error: ' + error.message);
+                generateBtn.disabled = false;
+            }
+        });
+
+        async function pollStatus(clipId) {
+            try {
+                const response = await fetch(`/status/${clipId}`);
+                const data = await response.json();
+
+                if (data.status === 'done' && data.result_url) {
+                    showStatus('success', 'Video generated successfully!');
+                    resultVideo.src = data.result_url;
+                    videoContainer.classList.add('show');
+                    generateBtn.disabled = false;
+                } else if (data.status === 'error') {
+                    showStatus('error', 'Video generation failed. Please try again.');
+                    generateBtn.disabled = false;
+                } else {
+                    // Still processing, poll again
+                    setTimeout(() => pollStatus(clipId), 3000);
+                }
+            } catch (error) {
+                showStatus('error', 'Error checking status: ' + error.message);
+                generateBtn.disabled = false;
+            }
+        }
+
+        function showStatus(type, message) {
+            status.className = 'status show ' + type;
+            statusText.innerHTML = message;
+        }
+    </script>
+</body>
+</html>
